@@ -35,6 +35,8 @@ const DEVICE_STYLES = [
   'Pallet Lifter',
 ]
 
+const AU_STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT']
+
 function FieldError({ message }) {
   if (!message) return null
   return (
@@ -104,7 +106,7 @@ function GenerateButton() {
           Generating certificate…
         </span>
       ) : (
-        '⚙ Generate Certificate (dev mode)'
+        'Generate Certificate (dev mode)'
       )}
     </button>
   )
@@ -117,12 +119,14 @@ function OrderConfirmed({ data, productName, price }) {
   const genValues = genState?.values ?? {}
 
   const specRows = [
-    { label: 'Certificate type',    value: productName },
-    { label: 'Safe Working Load',   value: `${Number(data.swl).toLocaleString()} kg` },
-    { label: 'Length',              value: `${Number(data.length).toLocaleString()} mm` },
-    { label: 'Width',               value: `${Number(data.width).toLocaleString()} mm` },
-    { label: 'Attachment point',    value: data.attachmentPoint },
-    { label: 'Device style',        value: data.deviceStyle },
+    { label: 'Certificate type',  value: productName },
+    { label: 'Safe Working Load', value: `${Number(data.swl).toLocaleString()} kg` },
+    { label: 'Length',            value: `${Number(data.length).toLocaleString()} mm` },
+    { label: 'Width',             value: `${Number(data.width).toLocaleString()} mm` },
+    { label: 'Attachment point',  value: data.attachmentPoint },
+    { label: 'Device style',      value: data.deviceStyle },
+    { label: 'Site / Company',    value: data.siteName },
+    { label: 'Address',           value: `${data.streetAddress}, ${data.suburb} ${data.state} ${data.postcode}` },
   ]
 
   return (
@@ -134,23 +138,19 @@ function OrderConfirmed({ data, productName, price }) {
         </svg>
         <div>
           <p className="font-semibold text-emerald-800 text-sm">Specifications validated</p>
-          <p className="text-emerald-700 text-sm mt-0.5">
-            Your device is within the safe engineering envelope.
-          </p>
+          <p className="text-emerald-700 text-sm mt-0.5">Your device is within the safe engineering envelope.</p>
         </div>
       </div>
 
       {/* Spec summary */}
       <div className="rounded-xl border border-slate-200 overflow-hidden">
         <div className="bg-slate-50 px-5 py-3 border-b border-slate-200">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Order Summary
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Order Summary</p>
         </div>
         <dl className="divide-y divide-slate-100">
           {specRows.map(({ label, value }) => (
-            <div key={label} className="flex justify-between items-center px-5 py-3">
-              <dt className="text-sm text-slate-500">{label}</dt>
+            <div key={label} className="flex justify-between items-center px-5 py-3 gap-4">
+              <dt className="text-sm text-slate-500 shrink-0">{label}</dt>
               <dd className="text-sm font-semibold text-slate-900 text-right">{value}</dd>
             </div>
           ))}
@@ -163,12 +163,8 @@ function OrderConfirmed({ data, productName, price }) {
 
       {/* Step 2: customer details + generate */}
       <div className="border-t border-slate-100 pt-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">
-          Step 2 — Your Details
-        </p>
-        <p className="text-sm text-slate-500 mb-5">
-          Enter your name and email to receive the certificate.
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">Step 2 — Your Details</p>
+        <p className="text-sm text-slate-500 mb-5">Enter your name and email to receive the certificate.</p>
 
         <form action={genAction} noValidate className="space-y-4">
           {/* Pass validated device data as hidden fields */}
@@ -178,6 +174,12 @@ function OrderConfirmed({ data, productName, price }) {
           <input type="hidden" name="width"            value={data.width} />
           <input type="hidden" name="attachmentPoint"  value={data.attachmentPoint} />
           <input type="hidden" name="deviceStyle"      value={data.deviceStyle} />
+          {/* Address fields */}
+          <input type="hidden" name="siteName"         value={data.siteName} />
+          <input type="hidden" name="streetAddress"    value={data.streetAddress} />
+          <input type="hidden" name="suburb"           value={data.suburb} />
+          <input type="hidden" name="state"            value={data.state} />
+          <input type="hidden" name="postcode"         value={data.postcode} />
 
           <div>
             <Label htmlFor="deviceSerial">
@@ -344,6 +346,86 @@ export default function OrderForm({ certificateType, productName, price }) {
           ))}
         </select>
         <FieldError message={errors.deviceStyle} />
+      </div>
+
+      {/* ── Location of use ──────────────────────────────────── */}
+      <div className="border-t border-slate-100 pt-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-4">
+          Location of use
+        </p>
+
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="siteName">Site / Company Name</Label>
+            <input
+              id="siteName"
+              name="siteName"
+              type="text"
+              defaultValue={values.siteName || ''}
+              placeholder="e.g. Acme Construction"
+              className={inputClass(!!errors.siteName)}
+            />
+            <FieldError message={errors.siteName} />
+          </div>
+
+          <div>
+            <Label htmlFor="streetAddress">Street Address</Label>
+            <input
+              id="streetAddress"
+              name="streetAddress"
+              type="text"
+              defaultValue={values.streetAddress || ''}
+              placeholder="e.g. 123 Industrial Drive"
+              className={inputClass(!!errors.streetAddress)}
+            />
+            <FieldError message={errors.streetAddress} />
+          </div>
+
+          <div>
+            <Label htmlFor="suburb">Suburb</Label>
+            <input
+              id="suburb"
+              name="suburb"
+              type="text"
+              defaultValue={values.suburb || ''}
+              placeholder="e.g. Dandenong"
+              className={inputClass(!!errors.suburb)}
+            />
+            <FieldError message={errors.suburb} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="state">State</Label>
+              <select
+                id="state"
+                name="state"
+                defaultValue={values.state || ''}
+                className={inputClass(!!errors.state)}
+              >
+                <option value="" disabled>Select state…</option>
+                {AU_STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <FieldError message={errors.state} />
+            </div>
+            <div>
+              <Label htmlFor="postcode">Postcode</Label>
+              <input
+                id="postcode"
+                name="postcode"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                defaultValue={values.postcode || ''}
+                placeholder="e.g. 3175"
+                className={inputClass(!!errors.postcode)}
+              />
+              <FieldError message={errors.postcode} />
+            </div>
+          </div>
+        </div>
       </div>
 
       {state?.success === false && Object.keys(errors).length > 0 && (
