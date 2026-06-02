@@ -12,15 +12,36 @@ const STEPS = [
 
 const PRODUCTS = [
   {
-    id: "engineering-certificate",
-    name: "Engineering Certificate",
+    id: "bundle",
+    name: "Certificate + SiD Bundle",
+    tier: "Best Value Bundle",
     badge: "Most Popular",
     description:
-      "A fully stamped certificate issued by a licensed structural engineer. Required for insurance, compliance audits, and high-risk lift operations.",
-    price: "£65",
-    priceNote: "per certificate",
+      "The complete compliance package. Includes a fully stamped Engineering Certificate and a Generic Safe in Design document — everything you need for insurance, audits, and site records.",
+    price: "$129",
+    priceNote: "AUD per bundle",
     features: [
-      "Licensed engineer stamp & wet signature",
+      "Lifting Device Compliance Certificate",
+      "Generic Safe in Design (SiD) document",
+      "Licensed engineer stamp & signature",
+      "SWL calculations & design envelope",
+      "Both documents delivered instantly by email",
+      "Audit log entry retained for 7 years",
+    ],
+    cta: "Get Bundle",
+    highlighted: true,
+  },
+  {
+    id: "engineering-certificate",
+    name: "Engineering Certificate",
+    tier: "Full Engineering Sign-Off",
+    badge: null,
+    description:
+      "A fully stamped certificate issued by a licensed structural engineer. Required for insurance, compliance audits, and high-risk lift operations.",
+    price: "$99",
+    priceNote: "AUD per certificate",
+    features: [
+      "Licensed engineer stamp & signature",
       "Full compliance documentation",
       "SWL calculations & design envelope",
       "Suitable for insurance & legal records",
@@ -28,16 +49,17 @@ const PRODUCTS = [
       "Audit log entry retained for 7 years",
     ],
     cta: "Get Engineering Certificate",
-    highlighted: true,
+    highlighted: false,
   },
   {
     id: "generic-sid",
     name: "Generic SiD",
+    tier: "Standard Document",
     badge: null,
     description:
       "A standard Safe in Design document for routine lifting devices. Ideal for internal records, site compliance, and non-critical operations.",
-    price: "£35",
-    priceNote: "per certificate",
+    price: "$55",
+    priceNote: "AUD per document",
     features: [
       "Standardised Safe in Design format",
       "Device specification record",
@@ -114,11 +136,11 @@ export default function HomePage() {
               </h2>
               <p className="text-slate-500 max-w-md mx-auto leading-relaxed">
                 Select the document type that matches your compliance requirements.
-                Both are delivered instantly as a stamped PDF.
+                All documents are delivered instantly as a stamped PDF.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {PRODUCTS.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

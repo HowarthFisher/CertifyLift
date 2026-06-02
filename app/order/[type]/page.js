@@ -5,17 +5,26 @@ import Footer from '@/components/Footer'
 import OrderForm from '@/components/OrderForm'
 
 const PRODUCTS = {
+  'bundle': {
+    name: 'Certificate + SiD Bundle',
+    price: '$129 AUD',
+    description: 'The complete compliance package — Engineering Certificate plus Generic SiD document, both stamped and issued by a licensed structural engineer.',
+    highlighted: true,
+    tier: 'Best Value Bundle',
+  },
   'engineering-certificate': {
     name: 'Engineering Certificate',
-    price: '£65',
+    price: '$99 AUD',
     description: 'Full engineering sign-off. Stamped and signed by a licensed structural engineer.',
-    highlighted: true,
+    highlighted: false,
+    tier: 'Full Engineering Sign-Off',
   },
   'generic-sid': {
     name: 'Generic SiD',
-    price: '£35',
+    price: '$55 AUD',
     description: 'Standard Safe in Design document for routine lifting device compliance.',
     highlighted: false,
+    tier: 'Standard Document',
   },
 };
 
@@ -53,7 +62,7 @@ export default async function OrderPage({ params }) {
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-2 h-2 rounded-full ${product.highlighted ? 'bg-blue-500' : 'bg-slate-400'}`} />
               <span className={`text-xs font-semibold uppercase tracking-widest ${product.highlighted ? 'text-blue-600' : 'text-slate-400'}`}>
-                {product.highlighted ? 'Full Engineering Sign-Off' : 'Standard Document'}
+                {product.tier}
               </span>
             </div>
             <h1 className="text-2xl font-bold text-slate-900 mb-2">{product.name}</h1>

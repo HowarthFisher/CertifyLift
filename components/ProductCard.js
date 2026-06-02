@@ -18,7 +18,7 @@ function CheckIcon({ highlighted }) {
 }
 
 export default function ProductCard({ product }) {
-  const { id, name, badge, description, price, priceNote, features, cta, highlighted } = product;
+  const { id, name, tier, badge, description, price, priceNote, features, cta, highlighted } = product;
 
   return (
     <div
@@ -41,7 +41,7 @@ export default function ProductCard({ product }) {
         <div className="flex items-center gap-2 mb-3">
           <div className={`w-2 h-2 rounded-full ${highlighted ? "bg-blue-500" : "bg-slate-400"}`} />
           <span className={`text-xs font-semibold uppercase tracking-widest ${highlighted ? "text-blue-600" : "text-slate-400"}`}>
-            {highlighted ? "Full Engineering Sign-Off" : "Standard Document"}
+            {tier}
           </span>
         </div>
         <h3 className="text-xl font-bold text-slate-900 mb-2">{name}</h3>

@@ -83,7 +83,7 @@ export default async function CertificatePage({ params }) {
 
           {/* Download */}
           <a
-            href={`/api/certificate/${certId}/download`}
+            href={`/api/certificate/${certId}`}
             className="flex items-center justify-center gap-2.5 w-full py-3.5 px-6 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 transition-colors shadow-md shadow-blue-200 hover:shadow-lg mb-3"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -92,6 +92,19 @@ export default async function CertificatePage({ params }) {
             </svg>
             Download Certificate PDF
           </a>
+
+          {cert.certificate_type === 'bundle' && (
+            <a
+              href={`/api/certificate/${certId}/sid`}
+              className="flex items-center justify-center gap-2.5 w-full py-3.5 px-6 rounded-xl bg-slate-800 text-white font-semibold text-sm hover:bg-slate-700 transition-colors shadow-sm mb-3"
+            >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z" />
+                <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
+              </svg>
+              Download SiD Document PDF
+            </a>
+          )}
 
           <div className="text-center mb-8">
             <Link href="/" className="text-sm text-blue-600 hover:underline">

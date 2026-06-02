@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation'
 import { randomBytes } from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import { generatePDF } from '@/lib/generate-pdf'
-import { saveCertToLog } from '@/lib/audit-log'
+import { generatePDF }    from '@/lib/generate-pdf'
+import { generateSidPDF } from '@/lib/generate-sid-pdf'
+import { saveCertToLog }  from '@/lib/audit-log'
 import { sendCertificateEmail } from '@/lib/send-email'
 
 function makeCertId() {
@@ -16,8 +17,9 @@ function makeCertId() {
 }
 
 const PRODUCT_NAMES = {
-  'engineering-certificate': 'Lifting Device Compliance Certificate',
-  'generic-sid': 'Generic SiD',
+  'bundle':                   'Certificate + SiD Bundle',
+  'engineering-certificate':  'Lifting Device Compliance Certificate',
+  'generic-sid':              'Generic SiD',
 }
 
 export async function generateCertificate(prevState, formData) {
@@ -28,22 +30,21 @@ export async function generateCertificate(prevState, formData) {
     width:           parseFloat(formData.get('width')),
     attachmentPoint: formData.get('attachmentPoint'),
     deviceStyle:     formData.get('deviceStyle'),
-    deviceSerial:    formData.get('deviceSerial')?.trim() ?? '',
-    customerName:    formData.get('customerName')?.trim() ?? '',
+    deviceSerial:    formData.get('deviceSerial')?.trim()       ?? '',
+    customerName:    formData.get('customerName')?.trim()       ?? '',
     email:           formData.get('email')?.trim().toLowerCase() ?? '',
+    // address of use
+    siteName:        formData.get('siteName')?.trim()       ?? '',
+    streetAddress:   formData.get('streetAddress')?.trim()  ?? '',
+    suburb:          formData.get('suburb')?.trim()         ?? '',
+    state:           formData.get('state')                  ?? '',
+    postcode:        formData.get('postcode')?.trim()       ?? '',
   }
 
   const errors = {}
-
-  if (!raw.customerName || raw.customerName.length < 2) {
-    errors.customerName = 'Please enter your full name.'
-  }
-  if (!raw.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.email)) {
-    errors.email = 'Please enter a valid email address.'
-  }
-  if (isNaN(raw.swl) || raw.swl <= 0) {
-    errors.general = 'Device specification data is invalid. Please go back and revalidate.'
-  }
+  if (!raw.customerName || raw.customerName.length < 2) errors.customerName = 'Please enter your full name.'
+  if (!raw.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.email)) errors.email = 'Please enter a valid email address.'
+  if (isNaN(raw.swl) || raw.swl <= 0) errors.general = 'Device specification data is invalid. Please go back and revalidate.'
 
   if (Object.keys(errors).length > 0) {
     return { success: false, errors, values: raw }
@@ -55,25 +56,44 @@ export async function generateCertificate(prevState, formData) {
     day: 'numeric', month: 'long', year: 'numeric',
   })
 
-  // Generate PDF
-  let pdfBuffer
-  try {
-    pdfBuffer = await generatePDF({ certId, productName, ...raw })
-  } catch (err) {
-    console.error('[generate-certificate] PDF error:', err)
-    return {
-      success: false,
-      errors: { general: 'Certificate generation failed — please try again.' },
-      values: raw,
+  const isBundle  = raw.certificateType === 'bundle'
+  const isSidOnly = raw.certificateType === 'generic-sid'
+
+  // ── Generate PDFs ──────────────────────────────────────────────
+  let pdfBuffer    = null
+  let sidPdfBuffer = null
+
+  const pdfParams = { certId, productName, ...raw }
+
+  if (!isSidOnly) {
+    try {
+      pdfBuffer = await generatePDF(pdfParams)
+    } catch (err) {
+      console.error('[generate-certificate] Compliance cert PDF error:', err)
+      return { success: false, errors: { general: 'Certificate generation failed — please try again.' }, values: raw }
     }
   }
 
-  // Save PDF to disk
+  if (isBundle || isSidOnly) {
+    try {
+      sidPdfBuffer = await generateSidPDF(pdfParams)
+    } catch (err) {
+      console.error('[generate-certificate] SiD PDF error:', err)
+      return { success: false, errors: { general: 'SiD document generation failed — please try again.' }, values: raw }
+    }
+  }
+
+  // For SiD-only, the "main" file is the SiD
+  const mainBuffer = pdfBuffer ?? sidPdfBuffer
+
+  // ── Save to disk ───────────────────────────────────────────────
   const certDir = path.join(process.cwd(), 'data', 'certificates')
   if (!fs.existsSync(certDir)) fs.mkdirSync(certDir, { recursive: true })
-  fs.writeFileSync(path.join(certDir, `${certId}.pdf`), pdfBuffer)
 
-  // Audit log (non-fatal)
+  if (pdfBuffer)    fs.writeFileSync(path.join(certDir, `${certId}.pdf`),     pdfBuffer)
+  if (sidPdfBuffer) fs.writeFileSync(path.join(certDir, `${certId}-sid.pdf`), sidPdfBuffer)
+
+  // ── Audit log (non-fatal) ──────────────────────────────────────
   try {
     saveCertToLog({
       certId,
@@ -88,21 +108,27 @@ export async function generateCertificate(prevState, formData) {
       deviceSerial:   raw.deviceSerial,
       productType:    raw.certificateType,
       productName,
-      issuedAt,
+      issuedAt:       issueDate,
+      siteName:       raw.siteName,
+      streetAddress:  raw.streetAddress,
+      suburb:         raw.suburb,
+      state:          raw.state,
+      postcode:       raw.postcode,
     })
   } catch (err) {
     console.error('[generate-certificate] Audit log error:', err)
   }
 
-  // Email (non-fatal — user can still download)
+  // ── Email (non-fatal) ──────────────────────────────────────────
   try {
     await sendCertificateEmail({
-      to: raw.email,
+      to:           raw.email,
       customerName: raw.customerName,
       certId,
       productName,
       issueDate,
-      pdfBuffer,
+      pdfBuffer:    mainBuffer,
+      sidPdfBuffer: isBundle ? sidPdfBuffer : undefined,
     })
   } catch (err) {
     console.error('[generate-certificate] Email error:', err)
